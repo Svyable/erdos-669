@@ -41,7 +41,11 @@ theorem mem_covered {L : Finset β} {B : β → Finset α} {x y : α} :
 theorem mem_leave {V : Finset α} {L : Finset β} {B : β → Finset α} {x y : α} :
     y∈leave V L B x ↔ y∈V ∧ y≠x ∧ ¬∃ i∈L,x∈B i ∧ y∈B i := by
   simp only [leave,Finset.mem_sdiff,Finset.mem_erase,mem_covered]
-  tauto
+  constructor
+  · rintro ⟨⟨hne,hy⟩,hn⟩
+    exact ⟨hy,hne,fun h => hn ⟨hne,h⟩⟩
+  · rintro ⟨hy,hne,hn⟩
+    exact ⟨⟨hne,hy⟩,fun h => hn h.2⟩
 
 theorem leave_symm {V : Finset α} {L : Finset β} {B : β → Finset α}
     {x y : α} (hx : x∈V) (hy : y∈V) :
@@ -78,8 +82,8 @@ theorem covered_subset {V : Finset α} {L : Finset β} {B : β → Finset α}
 /-- Exact local deficiency, not a bound on the average number of lines. -/
 theorem vertex_identity {V : Finset α} {L : Finset β} {B : β → Finset α}
     (h : LinearPacking V L B) {x : α} (hx : x∈V) :
-    (leave V L B x).card + (∑ i∈incident L B x,(B i).card-1)=V.card-1 := by
-  have hsum : (covered L B x).card = ∑ i∈incident L B x,(B i).card-1 := by
+    (leave V L B x).card + (∑ i∈incident L B x,((B i).card-1))=V.card-1 := by
+  have hsum : (covered L B x).card = ∑ i∈incident L B x,((B i).card-1) := by
     unfold covered
     rw [Finset.card_biUnion (links_disjoint h x)]
     apply Finset.sum_congr rfl
@@ -94,9 +98,9 @@ theorem point_slots {V : Finset α} {L : Finset β} {B : β → Finset α}
     (h : LinearPacking V L B) (k : ℕ) (hk : ∀ i∈L,k≤(B i).card)
     {x : α} (hx : x∈V) :
     (incident L B x).card*(k-1)≤V.card-1 := by
-  have hsum : (incident L B x).card*(k-1)≤∑ i∈incident L B x,(B i).card-1 := by
+  have hsum : (incident L B x).card*(k-1)≤∑ i∈incident L B x,((B i).card-1) := by
     calc
-      _ = ∑ _i∈incident L B x,k-1 := by simp [nsmul_eq_mul]
+      _ = ∑ _i∈incident L B x,(k-1) := by simp [nsmul_eq_mul]
       _ ≤ _ := Finset.sum_le_sum (fun i hi => by have := hk i (mem_incident.mp hi).1; omega)
   have he := vertex_identity h hx
   omega
@@ -130,7 +134,7 @@ theorem global_identity {V : Finset α} {L : Finset β} {B : β → Finset α}
       V.card*(V.card-1) := by
   rw [← incidence_exchange h (fun i => (B i).card-1),← Finset.sum_add_distrib]
   calc
-    _ = ∑ _x∈V,V.card-1 := Finset.sum_congr rfl (fun x hx => vertex_identity h hx)
+    _ = ∑ _x∈V,(V.card-1) := Finset.sum_congr rfl (fun x hx => vertex_identity h hx)
     _ = _ := by simp [nsmul_eq_mul]
 
 /-- Local congruence-sensitive strengthening of the global pair count. -/
@@ -263,7 +267,7 @@ theorem anchor_crossing_slots {V : Finset α} {L : Finset β} {B : β → Finset
     change k-2≤((B i\B a).erase x).card
     omega
   calc
-    _ = ∑ _i∈T,k-2 := by simp [T,nsmul_eq_mul]
+    _ = ∑ _i∈T,(k-2) := by simp [T,nsmul_eq_mul]
     _ ≤ ∑ i∈T,(outsideLink B a x i).card := Finset.sum_le_sum hsize
     _ = (T.biUnion (outsideLink B a x)).card := (Finset.card_biUnion hdisj).symm
     _ ≤ ((V\B a).erase x).card := Finset.card_le_card hsub
@@ -295,7 +299,7 @@ theorem anchor_cut_budget {V : Finset α} {L : Finset β} {B : β → Finset α}
     (V\B a).card*((B a).card-((V\B a).card-1)/(k-2))≤
       ∑ x∈V\B a,(crossLeave L B a x).card := by
   calc
-    _ = ∑ _x∈V\B a,(B a).card-((V\B a).card-1)/(k-2) := by simp [nsmul_eq_mul]
+    _ = ∑ _x∈V\B a,((B a).card-((V\B a).card-1)/(k-2)) := by simp [nsmul_eq_mul]
     _ ≤ _ := Finset.sum_le_sum (fun x hx => anchor_cross_leave h k hk3 hk ha hx)
 
 /-- Global directed leave pays twice for every uncovered cross-pair. -/
@@ -333,7 +337,11 @@ theorem cross_leave_twice {V : Finset α} {L : Finset β} {B : β → Finset α}
         have he : ∀ x∈X,(if y∈leave V L B x then (1:ℕ) else 0)=
             if x∈leave V L B y then 1 else 0 := by
           intro x hx
-          rw [leave_symm (hX hx) (hY hy)]
+          by_cases hmem : y∈leave V L B x
+          · have hmem' := (leave_symm (hX hx) (hY hy)).mp hmem
+            simp [hmem,hmem']
+          · have hmem' : x∉leave V L B y := fun h' => hmem ((leave_symm (hX hx) (hY hy)).mpr h')
+            simp [hmem,hmem']
         rw [Finset.sum_congr rfl he,← Finset.sum_filter]
         simp
   have hout : (∑ x∈X,(crossLeave L B a x).card)≤∑ x∈X,(leave V L B x).card := by
@@ -465,14 +473,15 @@ theorem all_rich_lines_anchor_defect (S : Finset ℝ²) (k : ℕ) (hk3 : 3≤k)
     (Set.ncard_eq_toFinset_card _ hf).symm
   have hdet : ∀ i∈D,∃ p∈S,∃ q∈S,p≠q ∧ affineSpan ℝ {p,q}=i := by
     intro i hi
-    have hi' := Set.Finite.mem_toFinset.mp hi
+    have hi' : i∈linesWithAtLeastPointsFor k (S : Set ℝ²) := by simpa only [D,Set.Finite.mem_toFinset] using hi
     obtain ⟨⟨p,hp,q,hq,hpq,he⟩,_⟩ := (rich_membership S k i).mp hi'
     exact ⟨p,Finset.mem_coe.mp hp,q,Finset.mem_coe.mp hq,hpq,he⟩
   have hk : ∀ i∈D,k≤(trace S i).card := by
     intro i hi
     rw [trace_card]
-    exact ((rich_membership S k i).mp (Set.Finite.mem_toFinset.mp hi)).2
-  have hm : a∈D := Set.Finite.mem_toFinset.mpr ha
+    have hi' : i∈linesWithAtLeastPointsFor k (S : Set ℝ²) := by simpa only [D,Set.Finite.mem_toFinset] using hi
+    exact ((rich_membership S k i).mp hi').2
+  have hm : a∈D := by simpa only [D,Set.Finite.mem_toFinset] using ha
   have hh := actual_anchor_pair_defect S D hdet k hk3 hk hm
   rw [hcard] at hh
   exact hh

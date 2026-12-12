@@ -1,0 +1,54 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# DRAFT — not submitted. Palomar submission is Sven's per-action decision.
+version: "v0.4"
+
+project:
+  name: "Erdős Problem 669, counting variants: f_k(n) ≤ F_k(n), f_2(n) = F_2(n) = C(n,2), F_k(n) ≤ C(n,2)/C(k,2), limit ≤ 1/(k(k-1))"
+  description: >-
+    Lean 4 formalization of Erdős Problem 669 variants
+    erdos_669.variants.exactly_le_atLeast, erdos_669.variants.k_two,
+    erdos_669.variants.upper_bound and erdos_669.variants.limit_le as
+    stated in google-deepmind/formal-conjectures
+    (FormalConjectures/ErdosProblems/669.lean, main 9c07ad10, fetched
+    live 2026-12-12). F_k(n) / f_k(n) are the largest numbers of
+    distinct lines through at least / exactly k of n points in R^2.
+    Proof by pair counting: each counted line owns the 2-element
+    subsets of its points, distinct lines own disjoint pair families
+    (two points determine a line), so F_k(n) * C(k,2) <= C(n,2);
+    the k = 2 case is attained by parabola points (i, i^2), no three
+    collinear. Definitions (EuclideanGeometry.linesWithPointsFor,
+    linesWithAtLeastPointsFor, lineCountsAtLeast, lineCountsExactly,
+    maxLinesAtLeast, maxLinesExactly) are copied verbatim from
+    formal-conjectures / FormalConjecturesForMathlib (Apache License
+    2.0); the proof is original to this package — formal-conjectures
+    states k_two, upper_bound and limit_le as sorry with no
+    formal_proof link (exactly_le_atLeast is already proved upstream
+    and is reproved here), and a Palomar registry scan on 2026-12-12
+    found no entry for problem 669. Classical counting bounds — not
+    new mathematics, not a novel resolution. The
+    Burr-Grünbaum-Sloane k = 3 asymptotics and the main limit
+    questions are not claimed.
+  authors:
+    - "Sven Hardy Benson"
+  license: "Apache-2.0 (definitions); proof original to this package"
+  responsible_maintainers:
+    - "Sven Hardy Benson"
+
+classification:
+  arxiv: ["math.CO"]
+  msc2020: ["52C10"]
+
+sources:
+  - title: "The orchard problem"
+    authors: ["Stefan A. Burr", "Branko Grünbaum", "N. J. A. Sloane"]
+    id: "BGS74"
+    type: "paper"
+    location: "Geometriae Dedicata 3 (1974), 397-424"
+    relationship: "formalizes"
+    note: "Background for Erdős 669; only the elementary counting variants are formalized here, not the BGS asymptotics."
+    author_endorsement: "n/a"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/669.lean"
+    relationship: "adapts"
+    note: "Statements and definitions copied verbatim (Apache-2.0) at main 9c07ad10; k_two/upper_bound/limit_le are sorry there with no formal_proof link, exactly_le_atLeast already proved there (checked 2026-12-12)."

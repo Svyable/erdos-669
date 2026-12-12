@@ -426,6 +426,78 @@ theorem actual_anchor_pair_defect (S : Finset ℝ²) (D : Finset (AffineSubspace
       S.card*(S.card-1) :=
   anchored_pair_defect (actual_linear S D hdet) k hk3 hk ha
 
+private theorem rich_membership (S : Finset ℝ²) (k : ℕ) (i : AffineSubspace ℝ ℝ²) :
+    i∈linesWithAtLeastPointsFor k (S : Set ℝ²) ↔
+      (∃ p∈(S : Set ℝ²),∃ q∈(S : Set ℝ²),p≠q ∧ affineSpan ℝ {p,q}=i) ∧
+      k≤(↑i∩(S : Set ℝ²)).ncard := by
+  simp only [linesWithAtLeastPointsFor,Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨⟨p,hp,q,hq,hpq,rfl⟩,hk⟩
+    exact ⟨⟨p,hp,q,hq,hpq,rfl⟩,hk⟩
+  · rintro ⟨⟨p,hp,q,hq,hpq,rfl⟩,hk⟩
+    exact ⟨⟨p,hp,q,hq,hpq,rfl⟩,hk⟩
+
+private theorem trace_card (S : Finset ℝ²) (i : AffineSubspace ℝ ℝ²) :
+    (trace S i).card=(↑i∩(S : Set ℝ²)).ncard := by
+  rw [← Set.ncard_coe_finset]
+  congr 1
+  ext x
+  simp only [trace,Finset.mem_filter,Set.mem_inter_iff,SetLike.mem_coe]
+  exact and_comm
+
+/-- The whole actual at-least-k family from Solution. No selected
+subfamily or hypothetical pair system is substituted for it. -/
+theorem all_rich_lines_anchor_defect (S : Finset ℝ²) (k : ℕ) (hk3 : 3≤k)
+    (a : AffineSubspace ℝ ℝ²) (ha : a∈linesWithAtLeastPointsFor k (S : Set ℝ²)) :
+    ((linesWithAtLeastPointsFor k (S : Set ℝ²)).ncard-1)*(k*(k-1)) +
+      (trace S a).card*((trace S a).card-1) +
+      2*((S\trace S a).card*((trace S a).card-((S\trace S a).card-1)/(k-2))) ≤
+      S.card*(S.card-1) := by
+  classical
+  have hf : (linesWithAtLeastPointsFor k (S : Set ℝ²)).Finite := by
+    refine ((S.finite_toSet.prod S.finite_toSet).image
+      (fun pq : ℝ² × ℝ² => affineSpan ℝ {pq.1,pq.2})).subset ?_
+    intro i hi
+    obtain ⟨⟨p,hp,q,hq,_,rfl⟩,_⟩ := (rich_membership S k i).mp hi
+    exact ⟨(p,q),Set.mk_mem_prod hp hq,rfl⟩
+  let D := hf.toFinset
+  have hcard : D.card=(linesWithAtLeastPointsFor k (S : Set ℝ²)).ncard :=
+    (Set.ncard_eq_toFinset_card _ hf).symm
+  have hdet : ∀ i∈D,∃ p∈S,∃ q∈S,p≠q ∧ affineSpan ℝ {p,q}=i := by
+    intro i hi
+    have hi' := Set.Finite.mem_toFinset.mp hi
+    obtain ⟨⟨p,hp,q,hq,hpq,he⟩,_⟩ := (rich_membership S k i).mp hi'
+    exact ⟨p,Finset.mem_coe.mp hp,q,Finset.mem_coe.mp hq,hpq,he⟩
+  have hk : ∀ i∈D,k≤(trace S i).card := by
+    intro i hi
+    rw [trace_card]
+    exact ((rich_membership S k i).mp (Set.Finite.mem_toFinset.mp hi)).2
+  have hm : a∈D := Set.Finite.mem_toFinset.mpr ha
+  have hh := actual_anchor_pair_defect S D hdet k hk3 hk hm
+  rw [hcard] at hh
+  exact hh
+
+def fixtureBlock (i : Fin 4) : Finset (Fin 8) :=
+  if i=0 then {0,1,2,3,4}
+  else if i=1 then {0,5,6}
+  else if i=2 then {1,5,7}
+  else {2,6,7}
+
+theorem fixture_packing : LinearPacking
+    (Finset.univ : Finset (Fin 8)) (Finset.univ : Finset (Fin 4)) fixtureBlock := by
+  constructor
+  · decide
+  · decide
+
+/-- Eight points on an anchor plus triangle-side packing attain equality.
+The independent checker realizes the same traces over the rationals. -/
+theorem fixture_anchor_equality :
+    let V : Finset (Fin 8) := Finset.univ
+    let D : Finset (Fin 4) := Finset.univ
+    let A := fixtureBlock 0
+    (D.card-1)*(3*(3-1))+A.card*(A.card-1)+
+      2*((V \ A).card*(A.card-((V \ A).card-1)/(3-2)))=V.card*(V.card-1) := by decide
+
 #print axioms mem_covered
 #print axioms mem_leave
 #print axioms leave_symm
@@ -444,5 +516,8 @@ theorem actual_anchor_pair_defect (S : Finset ℝ²) (D : Finset (AffineSubspace
 #print axioms anchored_pair_defect
 #print axioms actual_linear
 #print axioms actual_anchor_pair_defect
+#print axioms all_rich_lines_anchor_defect
+#print axioms fixture_packing
+#print axioms fixture_anchor_equality
 
 end Erdos669.VertexLink

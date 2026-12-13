@@ -1,0 +1,49 @@
+name: Vertex-link anchor defect audit
+on:
+  push:
+    branches: [research/vertex-link-anchor-defect]
+  pull_request:
+    paths:
+      - research/VertexLinkDefect.lean
+      - research/VertexLinkDefect.md
+      - research/vertex_link_check.py
+      - .github/workflows/vertex-link-defect.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Build actual line definitions
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          test "$(cat lean-toolchain)" = "leanprover/lean4:v4.33.1"
+          lake build Solution
+      - name: New module and transitive axiom audit
+        run: |
+          set -euo pipefail
+          ! grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*(axiom|constant)[[:space:]]' research/VertexLinkDefect.lean
+          lake env lean research/VertexLinkDefect.lean 2>&1 | tee vertex-audit.log
+          python3 - <<'PY'
+          import re
+          s=open("vertex-audit.log").read()
+          rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
+          assert len(rows)==21,s
+          for name,ax in rows:
+              assert {x.strip() for x in ax.split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"},(name,ax)
+          PY
+      - name: Exact independent regression
+        run: |
+          set -euo pipefail
+          sha256sum research/vertex_link_check.py
+          python3 research/vertex_link_check.py
+          python3 -O research/vertex_link_check.py
